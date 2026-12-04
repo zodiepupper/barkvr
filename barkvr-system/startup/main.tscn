@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://b3opf6aydu7h7" path="res://barkvr-system/objects/pens/voxel_draw_test.gd" id="8_4ywql"]
 [ext_resource type="Script" uid="uid://dqo4sdqgw62b4" path="res://barkvr-system/managers/import/import_manager.gd" id="9_8ynjq"]
 [ext_resource type="PackedScene" uid="uid://dqavqvokiyaq1" path="res://barkvr-system/startup/start_xr.tscn" id="9_vq5v2"]
+[ext_resource type="Script" uid="uid://ciydr14uuo863" path="res://barkvr-system/managers/XRInstanceManager.gd" id="10_8ynjq"]
 [ext_resource type="PackedScene" uid="uid://dd52tl2k4gref" path="res://barkvr-system/objects/pens/voxel_draw_test.tscn" id="10_vq5v2"]
 
 [sub_resource type="AudioStreamMicrophone" id="AudioStreamMicrophone_ve6pm"]
@@ -26,7 +27,8 @@ singletons = {
 "network_manager": ExtResource("5_36gsm"),
 "settings_manager": ExtResource("6_60o4m"),
 "user_manager": ExtResource("7_ldaby"),
-"voxel_manager": ExtResource("8_4ywql")
+"voxel_manager": ExtResource("8_4ywql"),
+"xr_instance_manager": ExtResource("10_8ynjq")
 }
 
 [node name="RequestParent" type="Node" parent="." unique_id=1763614923 groups=["requestParent"]]

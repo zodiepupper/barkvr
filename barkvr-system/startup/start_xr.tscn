@@ -4,7 +4,6 @@
 
 [node name="StartXR" type="Node" unique_id=1162338548 groups=["startxr"]]
 script = ExtResource("1_x66qd")
-target_refresh_rate = 1000.0
 
 [node name="EnterWebXR" type="CanvasLayer" parent="." unique_id=763464504]
 visible = false

@@ -154,6 +154,8 @@ upper_bone = &"RightUpperArm"
 mirror = true
 pole_offset = Quaternion(0.113039, -0.0652631, 0.495722, 0.858616)
 arm_shoulder_pole_offset = Quaternion(0, 0, -0.62932, 0.777146)
+dynamic_pole_root_bone = &"Hips"
+dynamic_pole_head_bone = &"Head"
 target = NodePath("RightHandTarget")
 
 [node name="RightHandTarget" type="Marker3D" parent="RightHandRenIKLimbModifier3D" unique_id=1423174749]
@@ -237,7 +239,7 @@ transform = Transform3D(1, 0, 0, 0, 1.0000006, 0, 0, 0, 1.0000006, 0, 0, 0)
 [node name="LogicContainer" type="Node3D" parent="." unique_id=1287043872]
 transform = Transform3D(0.898533, 0.432097, -0.077013, -0.433652, 0.84693, -0.307663, -0.067716, 0.309842, 0.948374, 0, 0, 0)
 
-[node name="RenIKFootPlacement" type="Node3D" parent="LogicContainer" unique_id=453037912 node_paths=PackedStringArray("armature_head_target", "armature_hip_target", "armature_left_foot_target", "armature_right_foot_target")]
+[node name="RenIKFootPlacement" type="Node3D" parent="LogicContainer" unique_id=453037912]
 unique_name_in_owner = true
 transform = Transform3D(1, 1.11759e-08, 0, -6.70552e-08, 1, 0, -7.45058e-09, 0, 1, 0, 0, 0)
 script = ExtResource("5_4b5be")
@@ -252,7 +254,3 @@ left_hip_offset = Vector3(0.0805734, -0.0471423, 0.000802664)
 right_hip_offset = Vector3(-0.0806103, -0.047079, 0.00298369)
 enable_left_foot_placement = false
 enable_right_foot_placement = false
-armature_head_target = NodePath("../../RenIKSpineModifier3D/HeadTarget")
-armature_hip_target = NodePath("../../RenIKSpineModifier3D/HipsTarget")
-armature_left_foot_target = NodePath("../../LeftFootRenIKLimbModifier3D/LeftFootTarget")
-armature_right_foot_target = NodePath("../../RightFootRenIKLimbModifier3D/RightFootTarget")

@@ -1,198 +1,190 @@
 [gd_scene format=3 uid="uid://dv0etfy0ao5"]
 
-[ext_resource type="PackedScene" uid="uid://br1vh8in0e65o" path="res://barkvr-system/assets/builtin_worlds/basic_starter.tscn" id="1_ad4cs"]
-[ext_resource type="PackedScene" uid="uid://dckbok0o553v7" path="res://barkvr-system/startup/playerSpawnLocation.tscn" id="2_humgq"]
-[ext_resource type="Script" uid="uid://cb6a7hbfmnudr" path="res://addons/Panel3D/3dpanel.gd" id="5_ykx2e"]
-[ext_resource type="PackedScene" uid="uid://djw2ch2x4mclg" path="res://barkvr-system/ui/3dui/import helpers/audio3d.tscn" id="6_nx2sb"]
-[ext_resource type="PackedScene" uid="uid://dj84bcm2jv1wq" path="res://barkvr-system/objects/pens/linepen.tscn" id="7_8hxdm"]
-[ext_resource type="PackedScene" uid="uid://cg5f0nrs0w6h5" path="res://barkvr-system/player/local/xrplayer.tscn" id="11_qw71v"]
-[ext_resource type="PackedScene" uid="uid://lauwp8okd1vh" path="res://barkvr-system/ui/3dPanel/local ui/keyboard/virtual_keyboard_2d.tscn" id="12_r71vt"]
+[ext_resource type="PackedScene" uid="uid://cox0bfdddkll3" path="res://addons/renik-gdscript/sample_models/godette.glb" id="1_jvm7o"]
+[ext_resource type="Script" uid="uid://cqeoidnhsn75e" path="res://addons/renik-gdscript/renik_spine.gd" id="2_lk3ln"]
+[ext_resource type="Script" uid="uid://chslcw2ar6ueo" path="res://addons/renik-gdscript/renik_limb.gd" id="3_bv2xd"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xtqms"]
-albedo_color = Color(0, 0, 0, 1)
-emission_enabled = true
-emission = Color(0.6, 0.466667, 1, 1)
-emission_energy_multiplier = 2.0
-point_size = 5.0
+[sub_resource type="BoxShape3D" id="BoxShape3D_itlrt"]
+size = Vector3(10, 0, 10)
 
-[sub_resource type="GDScript" id="GDScript_pli2f"]
-script/source = "extends CSGBox3D
+[node name="test_rig" type="Node3D" unique_id=1103501746]
 
-var drawing := false
+[node name="ReplaceWithYourModel" parent="." unique_id=689466682 instance=ExtResource("1_jvm7o")]
 
-func _process(_delta):
-	if drawing and is_instance_valid(Engine.get_singleton(\"voxel_manager\")):
-		Engine.get_singleton(\"voxel_manager\").set_true_sphere(global_position, 1.0)
+[node name="RenIKSpineModifier3D" type="SkeletonModifier3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="2" unique_id=2000846135 node_paths=PackedStringArray("head_target", "hip_target")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("2_lk3ln")
+head_target = NodePath("HeadTarget")
+hip_target = NodePath("HipsTarget")
+metadata/_custom_type_script = "uid://cqeoidnhsn75e"
 
-func primary():
-	drawing = true
+[node name="HipsTarget" type="Marker3D" parent="ReplaceWithYourModel/GeneralSkeleton/RenIKSpineModifier3D" unique_id=1478375717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.645653, 0.031926)
 
-func primary_released():
-	drawing = false
-"
+[node name="HeadTarget" type="Marker3D" parent="ReplaceWithYourModel/GeneralSkeleton/RenIKSpineModifier3D" unique_id=687771573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.944517, 0.01)
 
-[sub_resource type="Gradient" id="Gradient_vmob3"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[node name="LeftHandRenIKLimbModifier3D" type="SkeletonModifier3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="3" unique_id=1847862610 node_paths=PackedStringArray("target")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(-0.0875318, 0.99283, -0.081399, 0.906461, 0.0454957, -0.419835, -0.413121, -0.110534, -0.903944, 0.360267, 0.884487, -0.101432)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("3_bv2xd")
+leaf_bone = &"LeftHand"
+lower_bone = &"LeftLowerArm"
+upper_bone = &"LeftUpperArm"
+pole_offset = Quaternion(-0.093576, 0.090998, -0.691201, -0.710777)
+arm_shoulder_pole_offset = Quaternion(0, 0, -0.62932, 0.777146)
+target = NodePath("LeftHandTarget")
+metadata/_custom_type_script = "uid://chslcw2ar6ueo"
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_gruoj"]
-noise_type = 3
-frequency = 0.1105
-fractal_type = 0
+[node name="LeftHandTarget" type="Marker3D" parent="ReplaceWithYourModel/GeneralSkeleton/LeftHandRenIKLimbModifier3D" unique_id=1435423812]
+transform = Transform3D(1, 0, -2.98023e-08, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ugxtn"]
-width = 128
-height = 128
-noise = SubResource("FastNoiseLite_gruoj")
-color_ramp = SubResource("Gradient_vmob3")
-seamless = true
-in_3d_space = true
+[node name="RightHandRenIKLimbModifier3D" type="SkeletonModifier3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="4" unique_id=1304301628 node_paths=PackedStringArray("target")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(-0.295312, -0.955401, -7.07173e-09, 0.739325, -0.228524, -0.633385, 0.605136, -0.187046, 0.773837, -0.297651, 0.886939, 0.156684)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("3_bv2xd")
+preset = 1
+leaf_bone = &"RightHand"
+lower_bone = &"RightLowerArm"
+upper_bone = &"RightUpperArm"
+mirror = true
+pole_offset = Quaternion(0.113039, -0.0652631, 0.495722, 0.858616)
+arm_shoulder_pole_offset = Quaternion(0, 0, -0.62932, 0.777146)
+dynamic_pole_root_bone = &"Hips"
+dynamic_pole_head_bone = &"Head"
+target = NodePath("RightHandTarget")
+metadata/_custom_type_script = "uid://chslcw2ar6ueo"
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f3nls"]
-render_priority = 127
-transparency = 2
-alpha_scissor_threshold = 0.0
-alpha_antialiasing_mode = 0
-cull_mode = 1
-depth_draw_mode = 1
-no_depth_test = true
-shading_mode = 0
-albedo_color = Color(0, 0, 0, 1)
-albedo_texture = SubResource("NoiseTexture2D_ugxtn")
-uv1_scale = Vector3(1.72, 1, 1.72)
-texture_filter = 1
+[node name="RightHandTarget" type="Marker3D" parent="ReplaceWithYourModel/GeneralSkeleton/RightHandRenIKLimbModifier3D" unique_id=784077212]
 
-[sub_resource type="SphereMesh" id="SphereMesh_ffpko"]
-material = SubResource("StandardMaterial3D_f3nls")
-radius = 10.0
-height = 20.0
+[node name="LeftFootRenIKLimbModifier3D" type="SkeletonModifier3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="5" unique_id=788250425 node_paths=PackedStringArray("target")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 0.437484, 0.0643737, 0.0080558)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("3_bv2xd")
+preset = 2
+leaf_bone = &"LeftFoot"
+lower_bone = &"LeftLowerLeg"
+upper_bone = &"LeftUpperLeg"
+upper_twist_offset = 0.0
+lower_twist_offset = 3.14159
+roll_offset = 0.0
+lower_limb_twist = 0.25
+twist_inflection_point_offset = 0.0
+target_rotation_influence = 0.5
+pole_offset = Quaternion(0, 0, 1, -4.37114e-08)
+target_position_influence = Vector3(0, 0, 0)
+has_shoulder = false
+arm_shoulder_pole_offset = Quaternion(0, 0, -0.62932, 0.777146)
+target = NodePath("LeftFootTarget")
+metadata/_custom_type_script = "uid://chslcw2ar6ueo"
 
-[sub_resource type="Animation" id="Animation_knd3g"]
-length = 0.001
+[node name="LeftFootTarget" type="Marker3D" parent="ReplaceWithYourModel/GeneralSkeleton/LeftFootRenIKLimbModifier3D" unique_id=595474617]
 
-[sub_resource type="Animation" id="Animation_s1a5l"]
-resource_name = "launch"
-length = 4.0
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:mesh:material:alpha_scissor_threshold")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.0, 1.0]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath(".:mesh:material:albedo_texture:noise:offset")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 0, 15)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath(".:visible")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 1,
-"values": [true, false]
-}
+[node name="RightFootRenIKLimbModifier3D" type="SkeletonModifier3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="6" unique_id=231044170 node_paths=PackedStringArray("target")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -0.161519, 0.0643737, 0.00805575)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("3_bv2xd")
+preset = 3
+leaf_bone = &"RightFoot"
+lower_bone = &"RightLowerLeg"
+upper_bone = &"RightUpperLeg"
+mirror = true
+upper_twist_offset = 0.0
+lower_twist_offset = 3.14159
+roll_offset = 0.0
+lower_limb_twist = 0.25
+twist_inflection_point_offset = 0.0
+target_rotation_influence = 0.5
+pole_offset = Quaternion(0, 0, 1, -4.37114e-08)
+target_position_influence = Vector3(0, 0, 0)
+has_shoulder = false
+arm_shoulder_pole_offset = Quaternion(0, 0, -0.62932, 0.777146)
+target = NodePath("RightFootTarget")
+metadata/_custom_type_script = "uid://chslcw2ar6ueo"
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_qxavp"]
-_data = {
-&"RESET": SubResource("Animation_knd3g"),
-&"launch": SubResource("Animation_s1a5l")
-}
+[node name="RightFootTarget" type="Marker3D" parent="ReplaceWithYourModel/GeneralSkeleton/RightFootRenIKLimbModifier3D" unique_id=2077664568]
 
-[sub_resource type="GDScript" id="GDScript_dw37y"]
-script/source = "extends AnimationPlayer
+[node name="ArmTwistIndicator" type="BoneAttachment3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="7" unique_id=1907441301]
+bone_name = "LeftUpperArm"
+bone_idx = 25
 
-@onready var mesh_instance_3d_2: MeshInstance3D = $\"..\"
+[node name="RenIKFootPlacement" type="Node3D" parent="ReplaceWithYourModel/GeneralSkeleton" parent_id_path=PackedInt32Array(689466682, 1456853439) index="8" unique_id=95602574]
+transform = Transform3D(1, 1.11759e-08, 0, -6.70552e-08, 1, 0, -7.45058e-09, 0, 1, 0, 0, 0)
 
-func _ready() -> void:
-	mesh_instance_3d_2.get_active_material(0).albedo_texture.noise.seed = randi()
-	create_tween().tween_property(mesh_instance_3d_2.get_active_material(0),\\
-		\"albedo_color\",\\
-		Color(randf_range(.1,.4),randf_range(.1,.4),randf_range(.1,.4)),\\
-		2)
-	play(\"launch\")
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=2003026811]
 
-func _process(_delta: float) -> void:
-	get_parent().global_position = get_viewport().get_camera_3d().global_position
-"
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=757060372]
+shape = SubResource("BoxShape3D_itlrt")
 
-[node name="init_world" type="Node3D" unique_id=1042381064]
-
-[node name="multiplayer world root" type="Node3D" parent="." unique_id=1718415203 groups=["localworldroot"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-
-[node name="basic starter world" parent="multiplayer world root" unique_id=709609605 instance=ExtResource("1_ad4cs")]
-
-[node name="playerSpawnLocation" parent="multiplayer world root/basic starter world" unique_id=1611564869 instance=ExtResource("2_humgq")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, -2.76036, 0.0923181, 2.56459)
-
-[node name="playercontainer" parent="multiplayer world root" unique_id=1238881976 instance=ExtResource("11_qw71v")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08992, 0.91664, 2.46325)
-
-[node name="local_ui" type="Node3D" parent="multiplayer world root" unique_id=1476740303]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
-
-[node name="keyboard panel" type="RigidBody3D" parent="multiplayer world root/local_ui" unique_id=337192344]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4736, 1.7588, -4.28413)
-collision_layer = 4
-collision_mask = 4
-freeze = true
-freeze_mode = 1
-script = ExtResource("5_ykx2e")
-_auto_load_ui = ExtResource("12_r71vt")
-viewport_size = Vector2i(1265, 720)
-panel_thickness = 0.01
-metadata/grabbable = true
-
-[node name="Node3D" type="Node3D" parent="multiplayer world root" unique_id=733416313]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
-
-[node name="CSGBox3D" type="CSGBox3D" parent="multiplayer world root/Node3D" unique_id=206442578]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08259, 1.78338, 3.40336)
-use_collision = true
-size = Vector3(0.05, 0.05, 0.05)
-material = SubResource("StandardMaterial3D_xtqms")
-script = SubResource("GDScript_pli2f")
-metadata/grabbable = true
-
-[node name="Audio3d" parent="multiplayer world root" unique_id=793641825 instance=ExtResource("6_nx2sb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0567468, 1.55099, 2.56656)
-
-[node name="Linepen" parent="multiplayer world root" unique_id=1754706843 instance=ExtResource("7_8hxdm")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38342, 0)
-
-[node name="Panel3D" type="RigidBody3D" parent="multiplayer world root" unique_id=823307191]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44759476, 1.0402095, 1.5683913)
-freeze = true
-freeze_mode = 1
-script = ExtResource("5_ykx2e")
-transparent = false
-metadata/_custom_type_script = "uid://cb6a7hbfmnudr"
-metadata/grabbable = true
-
-[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=1943658936]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.33328, 1.91664, 2.46325)
-visible = false
-mesh = SubResource("SphereMesh_ffpko")
-skeleton = NodePath("../multiplayer world root")
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="MeshInstance3D2" unique_id=1753931449]
-deterministic = true
-libraries/ = SubResource("AnimationLibrary_qxavp")
-script = SubResource("GDScript_dw37y")
+[editable path="ReplaceWithYourModel"]

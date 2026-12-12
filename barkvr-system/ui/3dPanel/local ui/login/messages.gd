@@ -166,7 +166,7 @@ func answer_created(data:Dictionary):
 
 func candidates_finished(data:Dictionary):
 	if target_room and is_instance_valid(Engine.get_singleton("user_manager")):
-		Engine.get_singleton("user_manager").send_room_event(
+		vector.instance.send_room_event(
 			target_room,
 			'bark.session.ice',
 			{

@@ -4,11 +4,13 @@
 class_name vector
 extends Node
 
+static var instance : vector 
+
 # import scripts
 var api_script = preload("res://addons/vector/api.gd")
 
 # create vars for script objects
-var api = api_script.new()
+var api : MatrixAPI = api_script.new()
 
 # other vars
 var client = HTTPClient.new()
@@ -77,6 +79,9 @@ signal got_new_message(event:Dictionary)
 var requestParent:Node = self
 
 var fresh_login := false
+
+func _init() -> void:
+	instance = self
 
 #aliases
 var joinedRooms : Dictionary = {}:

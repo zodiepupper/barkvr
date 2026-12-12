@@ -1,3 +1,4 @@
+class_name MatrixAPI
 extends Node
 
 # comment info:

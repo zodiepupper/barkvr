@@ -4,7 +4,8 @@
     <!-- <strong>BarkVR</strong> -->
     <br>
     <a href="https://discord.gg/VW9qhmjuXM">Discord</a> | 
-    <a href="https://matrix.to/#/#pupperdev:matrix.pupper.dev">Matrix</a>
+    <a href="https://matrix.to/#/#pupperdev:matrix.pupper.dev">Matrix</a> | 
+    <a href="https://store.steampowered.com/app/3637410/barkvr/">Steam</a>
 </h1>
 
 BarkVR is an open-source and decentralized social XR creativity tool, built

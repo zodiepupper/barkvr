@@ -12,12 +12,6 @@ var remote_peer_node : BarkRemotePeer
 ## if true, all threads should stop asap and we should try to clean up rq
 var close_requested : bool = false
 
-## (might be removed soon in favor of peer_id's) target peer aliases, this is so we can 
-## correlate this peer to whatever the remote peer's name is on the
-## social api they were obtained from. [br][br]
-## stored as a dictionary so we can find the alias by asking for a given platform
-var remote_peer_aliases : Dictionary[StringName, StringName]
-
 ## string to denote which (normally social) backend we found this connection on
 var remote_peer_target_backend : StringName
 
@@ -32,11 +26,11 @@ signal signal_this(type:StringName, data:PackedByteArray)
 ## Creates, sets up, and returns a new BarkWebrtcPeer
 static func create() -> BarkWebrtcPeer:
 	var new_peer := BarkWebrtcPeer.new()
-	setup_peer(new_peer)
+	_setup_peer(new_peer)
 	return new_peer
 
 ## sets up the peer configuration, channels, and signals for the designated peer
-static func setup_peer(new_peer:BarkWebrtcPeer) -> BarkWebrtcPeer:
+static func _setup_peer(new_peer:BarkWebrtcPeer) -> BarkWebrtcPeer:
 	new_peer.initialize(BarkNetworkManager.peer_configuration)
 	new_peer.voip_channel = new_peer.create_data_channel(\
 		"voip_channel",\
@@ -58,18 +52,6 @@ static func setup_peer(new_peer:BarkWebrtcPeer) -> BarkWebrtcPeer:
 	new_peer.session_description_created.connect(new_peer.on_session_description_created)
 	new_peer.data_channel_received.connect(new_peer.on_data_channel_received)
 	return new_peer
-
-## creates, performs setup on, and returns a BarkWebrtcPeer and configured this peer's context data
-static func create_with_context(aliases:Dictionary[StringName, StringName], source_backend: StringName, source_context) -> BarkWebrtcPeer:
-	var new_peer := create()
-	new_peer.remote_peer_aliases.merge(aliases)
-	new_peer.remote_peer_target_backend = source_backend
-	new_peer.remote_peer_context = source_context
-	return new_peer
-
-## add an alias for this peer connection
-func append_aliases(aliases:Dictionary[StringName, StringName]) -> void:
-	remote_peer_aliases.merge(aliases)
 
 ## TODO: handle this later. we don't need this because we pre-negotiate the channels for now
 func on_data_channel_received(channel: WebRTCDataChannel):

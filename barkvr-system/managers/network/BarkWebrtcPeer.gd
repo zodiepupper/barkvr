@@ -3,6 +3,9 @@
 ## This class manages the remote webrtc peer and it's data channels
 ##[br]
 ## It's best to create an instance of this using the [code]create[/code] method
+##[br]
+## - the channels used for barkvr are [code]voip_channel[/code], [code]journal_channel[/code], 
+## [code]extra_data_reliable_channel[/code], [code]extra_data_unreliable_channel[/code]
 class_name BarkWebrtcPeer
 extends WebRTCPeerConnection
 
@@ -53,6 +56,26 @@ static func _setup_peer(new_peer:BarkWebrtcPeer) -> BarkWebrtcPeer:
 	new_peer.data_channel_received.connect(new_peer.on_data_channel_received)
 	return new_peer
 
+## running this starts all the threads for this peer to transmit data. call this after setup and 
+## connection to reduce garbage work.
+func start_peer_data_flow():
+	_voip_send_thread.start(voip_send_thread)
+	_voip_recv_thread.start(voip_recv_thread)
+	_journal_send_thread.start(journal_send_thread)
+	_journal_recv_thread.start(journal_recv_thread)
+	_extra_data_reliable_thread.start(extra_data_reliable_thread)
+	_extra_data_unreliable_thread.start(extra_data_unreliable_thread)
+
+## method to tell all the threads for this peer to close and then rejoin them to the main thread
+func end_peer_data_flow():
+	close_requested = true
+	_voip_send_thread.wait_to_finish()
+	_voip_recv_thread.wait_to_finish()
+	_journal_send_thread.wait_to_finish()
+	_journal_recv_thread.wait_to_finish()
+	_extra_data_reliable_thread.wait_to_finish()
+	_extra_data_unreliable_thread.wait_to_finish()
+
 ## TODO: handle this later. we don't need this because we pre-negotiate the channels for now
 func on_data_channel_received(channel: WebRTCDataChannel):
 	pass
@@ -76,6 +99,32 @@ func on_session_description_created(type: String, sdp: String):
 	set_local_description(type, sdp)
 	signal_this.emit("session_description_created", PackedByteArray().encode_var(0, {"type":type, "sdp":sdp}, true))
 
+#region transmission
+
+## send bytes to this peer over one of the data channels:
+##[br][code]voip_channel[/code], [code]journal_channel[/code], 
+## [code]extra_data_reliable_channel[/code], [code]extra_data_unreliable_channel[/code]
+func send_bytes(channel: StringName, bytes:PackedByteArray):
+	match channel:
+		"voip_channel":
+			_voip_send_mutex.lock()
+			voip_send_data.append(bytes)
+			_voip_send_mutex.unlock()
+		"journal_channel":
+			_events_to_send_mutex.lock()
+			events_to_send.append(bytes)
+			_events_to_send_mutex.unlock()
+		"extra_data_reliable_channel":
+			_extra_data_reliable_send_mutex.lock()
+			extra_data_reliable_send_data.append(bytes)
+			_extra_data_reliable_send_mutex.unlock()
+		"extra_data_unreliable_channel":
+			_extra_data_unreliable_send_mutex.lock()
+			extra_data_unreliable_send_data.append(bytes)
+			_extra_data_unreliable_send_mutex.unlock()
+
+#endregion
+
 #region voip
 
 ## the channel designated for send/recv voip data
@@ -90,16 +139,20 @@ static var voip_channel_config : Dictionary = {
 # TODO: voip thread needs to include viseme data once we get that working
 
 ## holds the audio packets we want to send next
-var audio_buffer_to_send : Array[PackedByteArray] = []
+var voip_send_data : Array[PackedByteArray] = []
+var _voip_send_mutex := Mutex.new()
 
+var _voip_send_thread := Thread.new()
 ## thread for sending voip data
 func voip_send_thread():
 	while !close_requested:
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 voip_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
 			if voip_channel:
-				for packet : PackedByteArray in audio_buffer_to_send:
+				_voip_send_mutex.lock()
+				for packet : PackedByteArray in voip_send_data:
 					voip_channel.put_packet(packet)
+				_voip_send_mutex.unlock()
 		# calculate the time in milliseconds each audio frame takes up for the current mix rate
 		var audio_rate := (1000.0/AudioServer.get_input_mix_rate())
 		# calculate how much time before we can send again (960 rn due to gdopus)
@@ -110,10 +163,13 @@ func voip_send_thread():
 
 ## reusable variable to buffer received voip data
 var voip_recv_data : PackedByteArray
+var _voip_recv_mutex := Mutex.new()
 
+var _voip_recv_thread := Thread.new()
 ## thread to receive voip for this peer
 func voip_recv_thread():
 	while !close_requested:
+		_voip_recv_mutex.lock()
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 voip_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
 			while voip_channel.get_available_packet_count() > 0:
@@ -129,6 +185,7 @@ func voip_recv_thread():
 			 )
 		# empty the recv'd variable so it's empty for the next iteration 
 		voip_recv_data.clear()
+		_voip_recv_mutex.unlock()
 
 #endregion voip
 
@@ -146,19 +203,23 @@ static var journal_channel_config : Dictionary = {
 
 ## reusable variable to buffer events to send
 var events_to_send : Array[PackedByteArray] = []
+var _events_to_send_mutex := Mutex.new()
 
 ## variable to track the last time when this thread processed so we can calculate
 ## the proper amount of wait time
 var journal_send_last_ticks_msec : int
 
+var _journal_send_thread := Thread.new()
 ## thread to prepare and send journal events
 func journal_send_thread():
 	while !close_requested:
 		journal_send_last_ticks_msec = Time.get_ticks_msec()
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 journal_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
+			_events_to_send_mutex.lock()
 			while events_to_send.size() > 0:
 				journal_channel.put_packet(events_to_send.pop_back())
+			_events_to_send_mutex.unlock()
 		# calculate how much time we should wait before the next iteration
 		if !Thread.is_main_thread():
 			OS.delay_msec( journal_polling_rate - (Time.get_ticks_msec() - journal_send_last_ticks_msec) )
@@ -167,6 +228,7 @@ func journal_send_thread():
 ## the proper amount of wait time
 var journal_recv_last_ticks_msec : int
 
+var _journal_recv_thread := Thread.new()
 ## thread to receive journal data for this peer
 func journal_recv_thread():
 	while !close_requested:
@@ -196,23 +258,30 @@ static var exta_data_reliable_channel_config : Dictionary = {
 ## the proper amount of wait time
 var extra_data_reliable_last_ticks_msec : int
 ## array of PackedByteArrays that we wanna send over this datachannel
-var extra_data_reliable_packets_to_send : Array[PackedByteArray]
+var extra_data_reliable_send_data : Array[PackedByteArray]
+var _extra_data_reliable_send_mutex := Mutex.new()
 ## holder variable for incoming packets
-var in_extra_data_reliable_data : PackedByteArray
+var extra_data_reliable_recv_data : PackedByteArray
+var _extra_data_reliable_recv_mutex := Mutex.new()
 
+var _extra_data_reliable_thread := Thread.new()
 ## thread to send and recv for the reliable extra data channel
 func extra_data_reliable_thread() -> void:
 	while !close_requested:
 		extra_data_reliable_last_ticks_msec = Time.get_ticks_msec()
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 extra_data_reliable_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
-			while events_to_send.size() > 0:
-				extra_data_reliable_channel.put_packet(events_to_send.pop_back())
+			_extra_data_reliable_send_mutex.lock()
+			while extra_data_reliable_send_data.size() > 0:
+				extra_data_reliable_channel.put_packet(extra_data_reliable_send_data.pop_back())
+			_extra_data_reliable_send_mutex.unlock()
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 extra_data_reliable_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
 			while extra_data_reliable_channel.get_available_packet_count() > 0:
-				in_extra_data_reliable_data = extra_data_reliable_channel.get_packet()
+				_extra_data_reliable_recv_mutex.lock()
+				extra_data_reliable_recv_data = extra_data_reliable_channel.get_packet()
 				# TODO: send journal data to journal or maybe a singleton
+				_extra_data_reliable_recv_mutex.unlock()
 		
 		# calculate how much time we should wait before the next iteration
 		if !Thread.is_main_thread():
@@ -235,23 +304,30 @@ static var exta_data_unreliable_channel_config : Dictionary = {
 ## the proper amount of wait time
 var extra_data_unreliable_last_ticks_msec : int
 ## array of PackedByteArrays that we wanna send over this datachannel
-var extra_data_unreliable_packets_to_send : Array[PackedByteArray]
+var extra_data_unreliable_send_data : Array[PackedByteArray]
+var _extra_data_unreliable_send_mutex := Mutex.new()
 ## holder variable for incoming packets
-var in_extra_data_unreliable_data : PackedByteArray
+var extra_data_unreliable_recv_data : PackedByteArray
+var _extra_data_unreliable_recv_mutex := Mutex.new()
 
+var _extra_data_unreliable_thread := Thread.new()
 ## thread to send and recv for the unreliable extra data channel
 func extra_data_unreliable_thread() -> void:
 	while !close_requested:
 		extra_data_unreliable_last_ticks_msec = Time.get_ticks_msec()
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 extra_data_unreliable_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
-			while events_to_send.size() > 0:
-				extra_data_unreliable_channel.put_packet(events_to_send.pop_back())
+			_extra_data_unreliable_send_mutex.lock()
+			while extra_data_unreliable_send_data.size() > 0:
+				extra_data_unreliable_channel.put_packet(extra_data_unreliable_send_data.pop_back())
+			_extra_data_unreliable_send_mutex.unlock()
 		if get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED &&\
 		 extra_data_unreliable_channel.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
 			while extra_data_unreliable_channel.get_available_packet_count() > 0:
-				in_extra_data_unreliable_data = extra_data_unreliable_channel.get_packet()
+				_extra_data_unreliable_recv_mutex.lock()
+				extra_data_unreliable_recv_data = extra_data_unreliable_channel.get_packet()
 				# TODO: send journal data to journal or maybe a singleton
+				_extra_data_unreliable_recv_mutex.unlock()
 		
 		# calculate how much time we should wait before the next iteration
 		if !Thread.is_main_thread():

@@ -22,6 +22,8 @@ static var sessions : Dictionary[StringName, BarkSession] = {}
 ## the context from the frontend that the player is connected to for this session
 static var target_context : StringName
 
+#region peer management
+
 ## creates and registers a peer with the manager indexed by the provided alias
 ## [br] - this method will not overwrite an existing peer
 ## [br] - returns the newly created peer, or the peer at that alias
@@ -53,25 +55,46 @@ static func add_peer_alias_by_peer(existing_peer:BarkWebrtcPeer, new_alias:Strin
 ## addressed by multiple aliases)
 static func remove_peer(peer_alias:StringName) -> Error:
 	print_debug()
-	if peer_alias in peers:
-		for alias : String in _aliases[peers[peer_alias]]:
-			if alias in peers:
-				peers.erase(alias)
+	if peer_alias not in peers:
+		return ERR_DOES_NOT_EXIST
+	for alias : String in get_aliases_by_alias(peer_alias):
+		if alias in peers:
+			peers.erase(alias)
+	_aliases.erase(peers[peer_alias])
 	return OK
 
+## accepts a peer alias and returns the string of all other aliases for this peer
+static func get_aliases_by_alias(peer_alias:StringName) -> PackedStringArray:
+	return _aliases[peers[peer_alias]]
+
+#endregion 
+
+#region peer communication
+
+static func _send_bytes_to_peer(peer_alias:StringName, channel: StringName, data:PackedByteArray) -> Error:
+	if peer_alias not in peers:
+		return ERR_DOES_NOT_EXIST
+	peers[peer_alias].send_bytes(channel, data)
+	return OK
+
+#endregion
+
+#region session management
 ## creates and registers a session with the manager indexed by the procided alias
 ## [br] - this method will not overwrite an existing registered session
 ## [br] - returns the newly created session, or the session at that alias
-static func create_session(session_alias:StringName) -> BarkSession:
+static func create_session(session_alias:StringName) -> Error:
 	print_debug()
-	if session_alias not in sessions:
-		sessions[session_alias] = BarkSession.new()
-	return sessions[session_alias]
+	if session_alias in sessions:
+		return ERR_ALREADY_EXISTS
+	sessions[session_alias] = BarkSession.new()
+	return OK
 
 ## deletes the deisgnated session (be careful, this could be bad if you do it at the wrong time)
 static func delete_session(session_alias:StringName) -> Error:
 	if session_alias not in sessions:
 		return ERR_DOES_NOT_EXIST
+	sessions[session_alias].free()
 	sessions.erase(session_alias)
 	return OK
 
@@ -93,15 +116,4 @@ static func remove_peer_alias_from_session(peer_alias:StringName, session_alias:
 	sessions.erase(session_alias)
 	return OK
 
-## adds a recieved ice candidate to the indicated peer if it exists
-static func add_ice_candidate_to_peer(peer_alias:StringName, ice:Dictionary):
-	print_debug()
-	if peer_alias in peers:
-		peers[peer_alias].add_ice_candidate(ice.media, ice.index, ice.name)
-
-## adds an array of received ice candidates to the designated peer if it exists
-static func add_ice_candidates_to_peer(peer_alias:StringName, ice_candidates:Array[Dictionary]):
-	print_debug()
-	if peer_alias in peers:
-		for ice in ice_candidates:
-			add_ice_candidate_to_peer(peer_alias, ice)
+#endregion

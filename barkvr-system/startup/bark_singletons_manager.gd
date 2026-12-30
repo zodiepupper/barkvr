@@ -9,7 +9,7 @@ extends Node
 ## the script should extend Object, or a type that has the Object class as it's
 ## ancestor. If the script type is a node, then it will be added to the root of 
 ## the tree, otherwise it will be instantiated and then registered as a singleton
-@export var singletons :Dictionary = {}
+@export var singletons :Dictionary[StringName, GDScript] = {}
 
 ## tracks the already registered singletons
 ##

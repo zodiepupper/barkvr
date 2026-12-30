@@ -11,10 +11,13 @@ var already_processed_answers := []
 @onready var text_edit = %messagetext
 
 func _ready():
-	if is_instance_valid(Engine.get_singleton("network_manager")):
-		Engine.get_singleton("network_manager").created_offer.connect(offer_created)
-		Engine.get_singleton("network_manager").created_answer.connect(answer_created)
-		Engine.get_singleton("network_manager").finished_candidates.connect(candidates_finished)
+	BarkNetworkManager.instance.signal_this.connect(func(type:StringName, peer: StringName, data: PackedByteArray):
+		match type:
+			"session_description_created":
+				pass
+			"ice_candidates_complete":
+				pass
+		)
 	if is_instance_valid(Engine.get_singleton("user_manager")):
 		Engine.get_singleton("user_manager").got_new_message.connect(func(event:Dictionary):
 			#WorkerThreadPool.add_task(_process_message.bind(event))
@@ -35,24 +38,25 @@ func _process_message(event:Dictionary):
 		'm.room.message':
 			_display_message(event)
 		'bark.session.request':
-			if is_instance_valid(Engine.get_singleton("network_manager")):
-				#_display_message(event)
-				if event.event_id not in already_processed_requests:
-					already_processed_requests.append(event.event_id)
-					if event.sender != Engine.get_singleton("user_manager").userData.login.user_id:
-						if Time.get_unix_time_from_system()*1000.0-10000 < event.origin_server_ts:
-							Engine.get_singleton("network_manager").create_new_peer_connection('',event.sender)
-							requesting_user = event.sender
-							Notifyvr.send_notification('got request')
-		'bark.session.offer':
-			if is_instance_valid(Engine.get_singleton("network_manager")):
-				#_display_message(event)
-				if event.event_id not in already_processed_offers:
-					already_processed_offers.append(event.event_id)
+			#_display_message(event)
+			if event.event_id not in already_processed_requests:
+				already_processed_requests.append(event.event_id)
+				if event.sender != Engine.get_singleton("user_manager").userData.login.user_id:
 					if Time.get_unix_time_from_system()*1000.0-10000 < event.origin_server_ts:
-						if event.content.for_user == Engine.get_singleton("user_manager").userData.login.user_id:
-							Engine.get_singleton("network_manager").create_new_peer_connection(event.content.sdp,event.sender)
-							Notifyvr.send_notification('got offer')
+						BarkNetworkManager.create_peer(event.sender)
+						BarkNetworkManager.create_session(event.room_id)
+						BarkNetworkManager.set_current_session_by_alias(event.room_id)
+						BarkNetworkManager.add_peer_alias_to_session(event.sender, event.room_id)
+						requesting_user = event.sender
+						Notifyvr.send_notification('got request')
+		'bark.session.offer':
+			#_display_message(event)
+			if event.event_id not in already_processed_offers:
+				already_processed_offers.append(event.event_id)
+				if Time.get_unix_time_from_system()*1000.0-10000 < event.origin_server_ts:
+					if event.content.for_user == Engine.get_singleton("user_manager").userData.login.user_id:
+						Engine.get_singleton("network_manager").create_new_peer_connection(event.content.sdp,event.sender)
+						Notifyvr.send_notification('got offer')
 		'bark.session.answer':
 			if is_instance_valid(Engine.get_singleton("network_manager")):
 				#_display_message(event)

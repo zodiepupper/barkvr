@@ -27,7 +27,7 @@ var base_url : String = ""
 ## endpoint so we can get the base_url of the user's
 ## homeserver
 var home_server :String= ""
-var headers :PackedStringArray= ["content-type: application/json"]
+var headers : PackedStringArray = ["content-type: application/json"]
 
 ## this is the "since" field from the sync api call
 ## it allows us to pass a timestamp from the server
@@ -127,7 +127,8 @@ func _ready():
 				saveUserDict()
 				
 				if userToken != "":
-					headers.push_back("Authorization: Bearer {0}".format([userToken]))
+					if "Authorization: Bearer {0}".format([userToken]) not in headers:
+						headers.push_back("Authorization: Bearer {0}".format([userToken]))
 					#print(headers)
 					user_logged_in.emit()
 					#print('logged in')
@@ -302,7 +303,8 @@ func _load_user_dictionary():
 	# user_id, access_token, home_server, device_id, well_known{m.homeserver{base_url}}
 	if userData['login'].has("access_token"):
 		userToken = userData['login']["access_token"]
-		headers.push_back("Authorization: Bearer {0}".format([userToken]))
+		if "Authorization: Bearer {0}".format([userToken]) not in headers:
+			headers.push_back("Authorization: Bearer {0}".format([userToken]))
 		home_server = userData['login']['user_id'].split(':')[1]
 		if "login" in userData:
 			if "user_id" in userData.login:
@@ -326,6 +328,7 @@ func _load_user_dictionary():
 		WorkerThreadPool.add_task(saveUserDict)
 
 func sync():
+	print_debug("syncing")
 	var reqData = {}
 	reqData.timeout = 1000
 	if !next_batch.is_empty():
@@ -334,6 +337,8 @@ func sync():
 
 func _synced(result:int,response_code:int,header:PackedStringArray,body:PackedByteArray):
 	WorkerThreadPool.add_task(_synced_thread_pool_task.bind(result,response_code,header,body))
+	#call_deferred("_synced_thread_pool_task", result,response_code,header,body)
+	#_synced_thread_pool_task(result,response_code,header,body)
 
 func _synced_thread_pool_task(result:int,response_code:int,header:PackedStringArray,body:PackedByteArray):
 	print_debug("sync response code: ",response_code)
@@ -341,6 +346,7 @@ func _synced_thread_pool_task(result:int,response_code:int,header:PackedStringAr
 	var msg = body.get_string_from_ascii()
 	var msgJson = JSON.parse_string(msg)
 	if msgJson:
+		print_debug("json: ", msgJson)
 		if msgJson.has('next_batch'):
 			userData.next_batch = msgJson.next_batch
 			next_batch = msgJson.next_batch
@@ -355,8 +361,8 @@ func _synced_thread_pool_task(result:int,response_code:int,header:PackedStringAr
 						#print(msgJson.rooms.join[room].timeline)
 						if "events" in msgJson.rooms.join[room].timeline:
 							for event in msgJson.rooms.join[room].timeline.events:
-								#process_event(event, room)
-								call_deferred("process_event", event,  room)
+								process_event(event, room)
+								#call_deferred("process_event", event,  room)
 								#if "type" in event:
 									#print(event.type)
 								#else:
@@ -365,18 +371,19 @@ func _synced_thread_pool_task(result:int,response_code:int,header:PackedStringAr
 						#print(msgJson.rooms.join)
 						if "events" in msgJson.rooms.join[room].state:
 							for event in msgJson.rooms.join[room].state.events:
-								#process_event(event, room)
-								call_deferred("process_event", event,  room)
+								process_event(event, room)
+								#call_deferred("process_event", event,  room)
 							call_deferred("emit_signal","got_room_state",{
 								"room_id": room,
 								"response_code":200,
 								"body":msgJson.rooms.join[room].state.events
 								}
-								)
+							)
 			if "leave" in msgJson.rooms:
 				for room in msgJson.rooms.leave:
 					joinedRooms.erase(room)
 					call_deferred("emit_signal", "leave_room",room)
+					#emit_signal("leave_room",room)
 		saveUserDict()
 		call_deferred("emit_signal", "synced", msgJson)
 		#emit_signal("synced", msgJson)
@@ -450,20 +457,27 @@ func process_event(event:Dictionary, roomid:String=""):
 					if "content" in event and "msgtype" in event.content:
 						match event.content.msgtype:
 							"m.text":
-								got_new_message.emit(event)
+								#got_new_message.emit(event)
+								call_deferred("emit_signal","got_new_message", event)
 							"m.image":
-								got_new_message.emit(event)
+								call_deferred("emit_signal","got_new_message", event)
+								#got_new_message.emit(event)
 								# TODO get the media here 
 							"m.file":
-								got_new_message.emit(event)
+								call_deferred("emit_signal","got_new_message", event)
+								#got_new_message.emit(event)
 				"bark.session.request":
-					got_new_message.emit(event)
+					call_deferred("emit_signal","got_new_message", event)
+					#got_new_message.emit(event)
 				"bark.session.offer":
-					got_new_message.emit(event)
+					call_deferred("emit_signal","got_new_message", event)
+					#got_new_message.emit(event)
 				"bark.session.answer":
-					got_new_message.emit(event)
+					call_deferred("emit_signal","got_new_message", event)
+					#got_new_message.emit(event)
 				"bark.session.ice":
-					got_new_message.emit(event)
+					call_deferred("emit_signal","got_new_message", event)
+					#got_new_message.emit(event)
 				"m.fully_read":
 					pass
 				"m.receipt":
